@@ -1,0 +1,57 @@
+{
+  "Demo: Treppenlicht": {
+    "name": "Demo: Treppenlicht",
+    "blocks": [
+      {"id": "i1", "type": "input",     "x": 80,  "y": 180, "params": {"pin": 0}},
+      {"id": "sw1", "type": "stairwell","x": 360, "y": 180, "params": {"duration_ms": 5000}},
+      {"id": "q1", "type": "output",    "x": 660, "y": 180, "params": {"pin": 0}}
+    ],
+    "connections": [
+      {"from": ["i1", "out"], "to": ["sw1", "trig"]},
+      {"from": ["sw1", "out"], "to": ["q1", "in"]}
+    ]
+  },
+
+  "Demo: Selbsthaltung": {
+    "name": "Demo: Selbsthaltung",
+    "blocks": [
+      {"id": "i1",  "type": "input",  "x": 80,  "y": 120, "params": {"pin": 0}},
+      {"id": "i2",  "type": "input",  "x": 80,  "y": 260, "params": {"pin": 1}},
+      {"id": "rs1", "type": "rs_ff",  "x": 360, "y": 180, "params": {}},
+      {"id": "q1",  "type": "output", "x": 660, "y": 180, "params": {"pin": 1}}
+    ],
+    "connections": [
+      {"from": ["i1", "out"],  "to": ["rs1", "s"]},
+      {"from": ["i2", "out"],  "to": ["rs1", "r"]},
+      {"from": ["rs1", "out"], "to": ["q1",  "in"]}
+    ]
+  },
+
+  "Demo: Blinklicht S3": {
+    "name": "Demo: Blinklicht S3",
+    "blocks": [
+      {"id": "i1",  "type": "input",   "x": 80,  "y": 180, "params": {"pin": 2}},
+      {"id": "bl1", "type": "blinker", "x": 320, "y": 180, "params": {"on_ms": 250, "off_ms": 250}},
+      {"id": "q1",  "type": "output",  "x": 620, "y": 180, "params": {"pin": 7}}
+    ],
+    "connections": [
+      {"from": ["i1",  "out"],    "to": ["bl1", "enable"]},
+      {"from": ["bl1", "out"],    "to": ["q1",  "in"]}
+    ]
+  },
+
+  "Demo: 3-Klick-Zähler": {
+    "name": "Demo: 3-Klick-Zähler",
+    "blocks": [
+      {"id": "i1",  "type": "input",     "x": 80,  "y": 120, "params": {"pin": 0}},
+      {"id": "i2",  "type": "input",     "x": 80,  "y": 280, "params": {"pin": 3}},
+      {"id": "cnt", "type": "counter",   "x": 340, "y": 180, "params": {"threshold": 3}},
+      {"id": "q1",  "type": "output",    "x": 660, "y": 180, "params": {"pin": 2}}
+    ],
+    "connections": [
+      {"from": ["i1",  "out"], "to": ["cnt", "up"]},
+      {"from": ["i2",  "out"], "to": ["cnt", "reset"]},
+      {"from": ["cnt", "out"], "to": ["q1",  "in"]}
+    ]
+  }
+}

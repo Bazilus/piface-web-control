@@ -1,0 +1,19 @@
+[Unit]
+Description=PiFace Digital 2 Web Control App
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=dirk
+Group=dirk
+WorkingDirectory=/home/dirk/piface-app
+ExecStart=/home/dirk/piface-app/.venv/bin/python -u /home/dirk/piface-app/app.py
+Restart=on-failure
+RestartSec=3
+StandardOutput=journal
+StandardError=journal
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target

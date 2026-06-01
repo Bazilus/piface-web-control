@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.venv/
+venv/
+env/
+.python-version
+
+# Runtime state (created on first run, contains user settings / live data)
+patterns.json
+triggers.json
+webhooks.json
+stats.json
+settings.json
+events.log
+*.bak
+
+# OS / editor cruft
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Backups / archives
+*.zip
+*.tar.gz
+
+# Older screenshot superseded by screen-final.png
+/screen.png

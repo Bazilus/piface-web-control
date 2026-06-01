@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1920, initial-scale=1.0">
+  <title>PiFace Digital 2 — Control</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='logic.css') }}">
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="logo">⬢</span>
+      <span>PiFace Digital 2</span>
+    </div>
+    <div class="status">
+      <span id="status-dot" class="dot off"></span>
+      <span id="status-text">connecting…</span>
+    </div>
+    <nav class="tabs">
+      <button class="tab active" data-view="manual">⊞ Manuell</button>
+      <button class="tab" data-view="logic">🧩 Logik-Programm</button>
+      <button class="tab" data-view="stats">📊 Statistik</button>
+      <button class="tab" data-view="settings">⚙ Einstellungen</button>
+    </nav>
+    <div class="header-actions">
+      <span id="header-engine-status" class="engine-pill hidden">⚙ <span id="engine-status-text"></span></span>
+    </div>
+  </header>
+
+  <main>
+    <!-- =============== MANUAL VIEW =============== -->
+    <div class="view manual-view active">
+      <div class="manual-grid">
+        <section class="card outputs">
+          <h2>
+            Outputs
+            <span class="player-status"><span id="player-label">Pattern: —</span></span>
+          </h2>
+          <div class="header-row">
+            <button class="btn btn-success" id="btn-all-on">Alle EIN</button>
+            <button class="btn btn-warn"    id="btn-all-off">Alle AUS</button>
+            <button class="btn btn-danger"  id="btn-stop">⏹ Pattern stoppen</button>
+          </div>
+          <div id="outputs-grid" class="grid grid-outputs"></div>
+        </section>
+
+        <section class="card inputs">
+          <h2>
+            Inputs
+            <span class="hint" style="font-size:13px">Hardware-Eingänge (Schraubklemmen + Switches)</span>
+          </h2>
+          <div id="inputs-grid" class="grid grid-inputs"></div>
+          <h3 class="test-sub-h">Test-Schalter (virtuell, für Logik-Programme)</h3>
+          <div id="test-switches" class="test-switches"></div>
+        </section>
+
+        <section class="card patterns">
+          <h2>Patterns</h2>
+          <div class="pattern-list" id="pattern-list"></div>
+          <div class="pattern-editor">
+            <div class="editor-row">
+              <input type="text" id="new-pattern-name" placeholder="Pattern-Name…" maxlength="40">
+              <button class="btn btn-add" id="btn-add-step">+ Schritt</button>
+              <button class="btn btn-success" id="btn-save-pattern">💾 Speichern</button>
+              <button class="btn btn-warn" id="btn-clear-editor">Editor leeren</button>
+            </div>
+            <div id="editor-steps" class="editor-steps"></div>
+            <p class="hint">Tipp: klick auf eine Schritt-LED toggelt sie. Delay-Eingabe in Millisekunden.</p>
+          </div>
+        </section>
+
+        <section class="card eventlog">
+          <h2>Event-Log <button class="btn btn-tiny" id="btn-clear-log">leeren</button></h2>
+          <div id="event-list" class="event-list"></div>
+        </section>
+      </div>
+    </div>
+
+    <!-- =============== STATS VIEW =============== -->
+    <div class="view stats-view">
+      <div class="stats-container">
+        <section class="card stats-card">
+          <h2>📊 Statistik
+            <button class="btn btn-tiny" id="btn-clear-stats">leeren</button>
+          </h2>
+          <div class="stats-grid">
+            <div class="stats-block">
+              <h3>Output-Schaltzyklen</h3>
+              <table id="stats-toggles"></table>
+            </div>
+            <div class="stats-block">
+              <h3>Betriebsstunden pro Output</h3>
+              <table id="stats-ontime"></table>
+            </div>
+            <div class="stats-block">
+              <h3>Input-Änderungen</h3>
+              <table id="stats-inputs"></table>
+            </div>
+            <div class="stats-block">
+              <h3>Engine</h3>
+              <div id="stats-engine"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card scope-card">
+          <h2>🎚 Live-Oszilloskop (letzte 30 s)
+            <button class="btn btn-tiny" id="btn-scope-pause">⏸ Pause</button>
+          </h2>
+          <div class="scope-legend" id="scope-legend"></div>
+          <canvas id="scope-canvas" width="1600" height="500"></canvas>
+        </section>
+      </div>
+    </div>
+
+    <!-- =============== SETTINGS VIEW =============== -->
+    <div class="view settings-view">
+      <div class="settings-container">
+        <section class="card settings-card">
+          <h2>⚙ Einstellungen</h2>
+          <div class="settings-section">
+            <h3>🔐 Authentifizierung</h3>
+            <label class="set-row">
+              <input type="checkbox" id="set-auth-enabled">
+              <span>HTTP-Auth aktivieren</span>
+            </label>
+            <div class="set-row"><label>Username</label><input type="text" id="set-auth-user" placeholder="dirk"></div>
+            <div class="set-row"><label>Admin-Passwort</label><input type="password" id="set-auth-pass" placeholder="(neues Passwort eingeben)"></div>
+            <div class="set-row"><label>Viewer-Passwort</label><input type="password" id="set-viewer-pass" placeholder="(optional)"></div>
+          </div>
+
+          <div class="settings-section">
+            <h3>📡 MQTT-Bridge</h3>
+            <label class="set-row">
+              <input type="checkbox" id="set-mqtt-enabled">
+              <span>MQTT aktivieren (paho-mqtt muss installiert sein)</span>
+            </label>
+            <div class="set-row"><label>Broker-Host</label><input type="text" id="set-mqtt-host"></div>
+            <div class="set-row"><label>Port</label><input type="number" id="set-mqtt-port" value="1883"></div>
+            <div class="set-row"><label>Username</label><input type="text" id="set-mqtt-user"></div>
+            <div class="set-row"><label>Passwort</label><input type="password" id="set-mqtt-pass" placeholder="(neu)"></div>
+            <div class="set-row"><label>Topic-Prefix</label><input type="text" id="set-mqtt-prefix" value="piface"></div>
+            <label class="set-row">
+              <input type="checkbox" id="set-mqtt-discovery" checked>
+              <span>HomeAssistant Auto-Discovery</span>
+            </label>
+          </div>
+
+          <div class="settings-section">
+            <h3>🔗 Webhooks (POST bei Input-Events)</h3>
+            <div id="webhook-list"></div>
+            <div class="set-row">
+              <input type="url" id="webhook-new" placeholder="https://...">
+              <button class="btn" id="btn-webhook-add">+ Hinzufügen</button>
+            </div>
+          </div>
+
+          <div class="settings-section">
+            <h3>🚀 Pattern-Trigger (Inputs starten Pattern)</h3>
+            <div id="trigger-list"></div>
+            <button class="btn btn-add" id="btn-trigger-add">+ Trigger hinzufügen</button>
+          </div>
+
+          <div class="settings-section">
+            <h3>📦 Backup / Git</h3>
+            <div class="set-row">
+              <button class="btn btn-success" id="btn-backup-zip">⬇ Backup als ZIP</button>
+              <a id="backup-link" style="display:none"></a>
+            </div>
+            <label class="set-row">
+              <input type="checkbox" id="set-git-enabled">
+              <span>Auto-Push zu Git (programs/patterns)</span>
+            </label>
+            <div class="set-row"><label>Git-Remote</label><input type="text" id="set-git-remote" placeholder="git@codeberg.org:user/repo.git"></div>
+            <div class="set-row"><label>Branch</label><input type="text" id="set-git-branch" value="main"></div>
+            <p class="hint">Hinweis: Repo muss vorab in <code>~/piface-app</code> initialisiert sein (<code>git init && git remote add origin …</code>).</p>
+          </div>
+
+          <div class="settings-section">
+            <button class="btn btn-success btn-big" id="btn-save-settings">💾 Einstellungen speichern</button>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- =============== LOGIC VIEW =============== -->
+    <div class="view logic-view">
+      <aside class="palette" id="palette">
+        <div class="palette-search">
+          <input type="text" id="palette-search" placeholder="Block suchen…">
+        </div>
+        <div id="palette-groups"></div>
+        <div class="palette-help">
+          <h4>Bedienung</h4>
+          <ul>
+            <li>Block aus der Palette in die Mitte ziehen</li>
+            <li>Blöcke per Drag verschieben</li>
+            <li>Klick auf Ausgangs-Port (rechts) → dann Eingangs-Port (links) verbindet</li>
+            <li>Klick auf Verbindung + Entf-Taste löscht</li>
+            <li>Block anklicken zum Bearbeiten →</li>
+          </ul>
+        </div>
+      </aside>
+
+      <div class="editor-wrap" id="editor-wrap">
+        <div class="editor-toolbar">
+          <span class="hint" id="editor-info">Leeres Programm</span>
+          <div class="spacer"></div>
+          <button class="btn btn-tiny" id="btn-zoom-out">−</button>
+          <span id="zoom-label">100%</span>
+          <button class="btn btn-tiny" id="btn-zoom-in">+</button>
+          <button class="btn btn-tiny" id="btn-zoom-reset">⟳ Reset</button>
+          <button class="btn btn-tiny" id="btn-clear-canvas">🗑 Canvas leeren</button>
+        </div>
+        <div class="editor-viewport" id="editor-viewport">
+          <div class="editor-canvas" id="editor-canvas">
+            <svg class="editor-svg" id="editor-svg">
+              <defs>
+                <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+                </marker>
+              </defs>
+              <g id="svg-connections"></g>
+              <path id="pending-conn" class="pending-conn" d=""/>
+            </svg>
+            <div class="editor-blocks" id="editor-blocks"></div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="props">
+        <section class="props-section">
+          <h3>Programm</h3>
+          <div class="program-row">
+            <input type="text" id="program-name" placeholder="Programm-Name" maxlength="40">
+          </div>
+          <div class="program-row">
+            <select id="program-select">
+              <option value="">– laden –</option>
+            </select>
+          </div>
+          <div class="program-row">
+            <button class="btn btn-success" id="btn-save-program">💾 Speichern</button>
+            <button class="btn" id="btn-new-program">Neu</button>
+            <button class="btn btn-danger" id="btn-delete-program">🗑 Löschen</button>
+          </div>
+          <div class="program-row">
+            <button class="btn" id="btn-export-program">⬇ Export</button>
+            <button class="btn" id="btn-import-program">⬆ Import</button>
+            <input type="file" id="import-file" accept=".json" style="display:none">
+          </div>
+          <p class="hint">Editor-Shortcuts: <kbd>Strg+C</kbd>/<kbd>V</kbd> Kopieren · <kbd>Strg+Z</kbd>/<kbd>Y</kbd> Undo/Redo · <kbd>Entf</kbd> Löschen · <kbd>Esc</kbd> Abbrechen</p>
+        </section>
+
+        <section class="props-section run-section">
+          <h3>Ausführung</h3>
+          <div class="run-row">
+            <button class="btn btn-success btn-big" id="btn-run-program">▶ Start</button>
+            <button class="btn btn-danger btn-big" id="btn-stop-program">⏹ Stop</button>
+          </div>
+          <div id="engine-status" class="engine-status idle">Engine: gestoppt</div>
+        </section>
+
+        <section class="props-section">
+          <h3>Block-Eigenschaften</h3>
+          <div id="block-props-body">
+            <p class="hint">Wähle einen Block durch Anklicken</p>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+  <script src="{{ url_for('static', filename='logic.js') }}"></script>
+</body>
+</html>

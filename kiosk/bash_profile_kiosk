@@ -1,0 +1,5 @@
+## PiFace kiosk autostart — appended by install
+# On tty1 only, start X which exec's chromium via ~/.xinitrc.
+if [ -z "$DISPLAY" ] && [ "$(tty)" = "/dev/tty1" ]; then
+    exec startx -- -nocursor >/tmp/xinit.log 2>&1
+fi

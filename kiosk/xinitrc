@@ -1,0 +1,45 @@
+#!/bin/sh
+# X session startup for PiFace kiosk
+
+# disable screen blanking + power management
+xset -dpms
+xset s off
+xset s noblank
+
+# hide mouse cursor after 0.5s idle
+unclutter -idle 0.5 -root &
+
+# window manager (just so chromium has somewhere to live)
+openbox-session &
+
+# wait for the local Flask backend to be up before launching the browser
+for i in $(seq 1 30); do
+    if curl -fsS -o /dev/null http://localhost:5000/; then break; fi
+    sleep 1
+done
+
+# wipe any stale chromium crash banner / first-run state
+PROFILE="$HOME/.config/chromium-kiosk"
+mkdir -p "$PROFILE"
+# defang the crashed-session warning on every boot
+if [ -f "$PROFILE/Default/Preferences" ]; then
+    sed -i 's/"exit_type":"Crashed"/"exit_type":"Normal"/' "$PROFILE/Default/Preferences" 2>/dev/null
+    sed -i 's/"exited_cleanly":false/"exited_cleanly":true/' "$PROFILE/Default/Preferences" 2>/dev/null
+fi
+
+exec chromium \
+    --kiosk \
+    --noerrdialogs \
+    --disable-infobars \
+    --disable-translate \
+    --disable-features=Translate,TranslateUI \
+    --lang=de \
+    --no-first-run \
+    --no-default-browser-check \
+    --start-fullscreen \
+    --window-size=1920,1080 \
+    --window-position=0,0 \
+    --user-data-dir="$PROFILE" \
+    --check-for-update-interval=31536000 \
+    --autoplay-policy=no-user-gesture-required \
+    http://localhost:5000/

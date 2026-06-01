@@ -1,0 +1,11 @@
+# Core
+Flask>=3.0
+Flask-SocketIO>=5.3
+simple-websocket>=1.0
+
+# Hardware
+spidev>=3.6
+
+# Optional integrations (the app degrades gracefully if these are missing)
+paho-mqtt>=1.6      # MQTT bridge + Home Assistant auto-discovery
+gpiozero>=2.0       # direct Pi GPIO blocks (separate from the PiFace HAT)
